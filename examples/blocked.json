@@ -1,0 +1,9 @@
+{
+  "model": "first-complete-v1",
+  "domains": {"panel":["canvas","history"]},
+  "bindings": [
+    {"keys":"L","command":"layers","when":{"panel":"canvas"}},
+    {"keys":"H B","command":"back","when":{"panel":"history"}}
+  ],
+  "request": {"command":"help","when":{},"candidates":["L H","H"]}
+}
