@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Stroke · Cue Room</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#182326;
+  --soft:#556264;
+  --line:#d5d6ce;
+  --orange:#ff9160;
+  --mint:#87e4bc;
+  --green:#136853;
+  --rust:#a4310d;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font: 16px/1.45 system-ui, sans-serif;
+  color:var(--ink);
+  background:#f8f7f1;
+}
+* { box-sizing:border-box }
+body { width:min(1100px,92%); margin:0 auto }
+h1,h2,p,fieldset,legend { margin:0; padding:0; border:0 }
+header,.brand,.intro,.live,.switches,.control,.setting,.score,.binding,.keys,.limit,footer { display:flex; align-items:center }
+header,.intro,.live,footer { justify-content:space-between; gap:1rem }
+header { padding:20px 0; border-bottom:1px solid var(--line) }
+.brand { font-size:18px; font-weight:790; letter-spacing:-.045em; gap:10px }
+.label { font:600 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase }
+.source { color:var(--soft); font:13px var(--mono) }
+.intro { padding:26px 0 30px }
+h1 { font-size:clamp(52px,7vw,84px); line-height:1.06; letter-spacing:-.075em; font-weight:740 }
+.intro p { max-width:30ch; font-size:clamp(19px,2vw,24px); letter-spacing:-.032em; line-height:1.27; font-weight:510 }
+.console {
+  display:grid; grid-template-columns:1.85fr 1fr;
+  color:#f7f7ed; background:linear-gradient(155deg,#263136,#141d21);
+  border:1px solid #11191c; border-radius:18px;
+  box-shadow:inset 0 2px 0 #ffffff14,0 4px 0 #10171a,0 12px 18px -13px #17202099;
+}
+.panel,.meter { padding:26px 32px }
+.panel { min-width:0 }
+.meter { display:flex; flex-direction:column; justify-content:center; border-left:1px solid #ffffff26 }
+.console .label { color:#bdc8cb }
+.setting { flex-wrap:wrap; gap:9px }
+.setting strong { color:var(--orange) }
+.setting i { height:12px; border-right:1px solid #ffffff4a }
+.choices { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:17px }
+.choice,.control { position:relative; cursor:pointer }
+.choice input,.control input,.sr {
+  position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+  clip-path:inset(50%); white-space:nowrap; border:0;
+}
+.binding {
+  min-height:70px; justify-content:center; gap:6px; padding:8px 0;
+  border:1px solid #535f62; border-radius:10px;
+  background:#303b40; box-shadow:0 3px 0 #0f171b;
+  transition:background-color .12s,border-color .12s;
+}
+.choice:hover .binding { border-color:#e2eae9 }
+.choice input:checked + .binding {
+  background:#181f21; border-color:var(--orange);
+  box-shadow:0 0 0 1px var(--orange),inset 0 2px 3px #0006;
+}
+input:focus-visible + .binding { outline:3px solid white; outline-offset:5px }
+kbd {
+  display:inline-grid; place-items:center; min-width:30px; height:28px; padding:0 7px;
+  font:600 14px var(--mono); background:#fffef9; color:var(--ink);
+  border-radius:6px; border:1px solid #c7cac3; box-shadow:0 2px 0 #c7cac3;
+}
+.binding kbd { font-size:17px; height:34px; min-width:34px; border:none; box-shadow:0 4px 0 #adb5b4; margin-bottom:3px }
+.choice input:checked + .binding kbd { background:var(--orange); box-shadow:0 4px 0 #bf5a2c }
+.sep { font:15px var(--mono); color:inherit; opacity:.8 }
+.hint { margin-top:17px; font-size:14px; color:#d3dcd9 }
+.score { gap:8px; align-items:baseline; margin:9px 0 15px; font-weight:620; letter-spacing:-.02em }
+#failed { font-size:68px; line-height:1; font-weight:700; letter-spacing:-.06em; color:var(--orange); font-variant-numeric:tabular-nums }
+.safe #failed { color:var(--mint) }
+#segments { display:flex; gap:5px }
+#segments span { flex:1; height:7px; background:var(--orange); border-radius:2px }
+#segments .pass { background:var(--mint) }
+.live { padding:35px 0 16px; flex-wrap:wrap }
+h2 { font-size:25px; line-height:1.3; letter-spacing:-.045em }
+.switches { gap:22px }
+.control { min-height:40px; gap:9px; font-size:15px; font-weight:600 }
+.track { padding:3px; border-radius:20px; width:38px; height:22px; background:#6b7274 }
+.track::after { display:block; content:""; width:16px; height:16px; border-radius:50%; background:white; transition:transform .15s }
+input:checked + .track { background:var(--green) }
+input:checked + .track::after { transform:translateX(16px) }
+input:focus-visible + .track { outline:3px solid #1f6393; outline-offset:3px }
+.trace { border:1px solid var(--line); border-radius:13px; overflow:hidden; background:#fffefb }
+table { width:100%; border-collapse:collapse; text-align:left; font-size:15px; table-layout:fixed }
+th,td { padding:13px 21px; vertical-align:middle }
+thead th { color:var(--soft); background:#efefe9; padding-block:10px }
+thead th:first-child { width:21% }
+thead th:last-child { width:28% }
+tbody tr { border-top:1px solid #e6e6de }
+tbody th { font-weight:500 }
+.keys { gap:6px; min-height:30px }
+.keys .skipped { text-decoration:line-through; color:#756b67; background:transparent; border-style:dashed; box-shadow:none }
+.keys .hit { background:#ffd9c4; border-color:#e6946c; box-shadow:0 2px 0 #e6946c }
+.note { color:var(--soft); font-size:14px }
+.changed { background:#fff2e8 }
+.added { background:#edf8f2 }
+.changed .after,.changed .note { color:var(--rust); font-weight:650 }
+.added .after,.added .note { color:var(--green); font-weight:650 }
+.limit { flex-wrap:wrap; padding:17px 0; gap:10px; font-size:14px; color:var(--soft) }
+.limit .label { padding-right:8px }
+#library { display:contents }
+footer { margin:4px 0 28px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--soft); flex-wrap:wrap }
+footer a { color:var(--ink); text-underline-offset:3px }
+footer a + a { margin-left:16px }
+[hidden] { display:none!important }
+@media (max-width:950px) {
+  .panel,.meter { padding:22px }
+  .console { grid-template-columns:2.25fr 1fr }
+  .choices { gap:8px }
+  .binding { gap:4px }
+  .binding kbd { min-width:26px; padding:0 5px; height:30px; font-size:15px }
+  th,td { padding-inline:12px }
+}
+@media (max-width:770px) {
+  .intro { display:block; padding:21px 0 }
+  .intro p { margin-top:10px; max-width:40ch }
+  .console { grid-template-columns:1fr }
+  .meter { border:none; border-top:1px solid #ffffff26; display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:5px 20px; padding-block:15px }
+  .meter .label { grid-area:1/2 }
+  #segments { grid-area:2/2 }
+  .score { grid-area:1/1/3/2; margin:0 }
+  #failed { font-size:45px }
+  .live { padding-top:28px; gap:6px }
+  h2 { font-size:23px }
+}
+@media (max-width:625px) {
+  header { padding:13px 0 }
+  .brand { font-size:16px; gap:7px }
+  .source { font-size:11px }
+  .panel,.meter { padding:16px }
+  .setting .label,.meter .label { font-size:11px; letter-spacing:.045em }
+  .choices { grid-template-columns:repeat(2,1fr); gap:10px }
+  .binding { min-height:52px; gap:7px }
+  .hint { font-size:13px; margin-top:14px }
+  .score { font-size:14px; gap:6px }
+  .live { display:block; padding-bottom:10px }
+  .switches { margin-top:6px }
+  table,tbody { display:block }
+  thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  tbody tr { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding:13px 15px; align-items:center }
+  tbody tr:first-child { border-top:0 }
+  th,td { display:block; padding:0 }
+  td:nth-child(2)::before,td:nth-child(3)::before { display:block; font:11px var(--mono); color:var(--soft); margin-bottom:2px }
+  td:nth-child(2)::before { content:"BEFORE" }
+  td:nth-child(3)::before { content:"AFTER" }
+  .note { grid-area:1/2; font-size:13px }
+  .limit { gap:8px; font-size:13px }
+  .limit .label { width:100% }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+      <rect width="30" height="30" rx="7" fill="#182326"/>
+      <path d="M7 11v8m5-13v18m6-15v12m5-9v6" stroke="#ff9160" stroke-width="3"/>
+    </svg>
+    Cue Room
+  </div>
+  <span class="source" id="source">Offline shortcut lab</span>
+</header>
+<main>
+  <div class="intro">
+    <h1>First Stroke</h1>
+    <p>A shortcut can break two others without a single duplicate.</p>
+  </div>
+  <noscript>Enable JavaScript to run the local shortcut audit.</noscript>
+  <p id="error" role="alert" hidden>Could not run the audit. Keep this file beside engine.js and deck.js, then reopen it.</p>
+  <div id="app" hidden>
+    <section class="console" aria-label="Shortcut assignment">
+      <div class="panel">
+        <fieldset>
+          <legend class="setting"><span class="label">Timeline only</span><i aria-hidden="true"></i><span>Assign <strong>Toggle grid</strong></span></legend>
+          <div class="choices" id="choices"></div>
+        </fieldset>
+        <p class="hint">Use + for keys held together and → for a sequence. <span id="tip"></span></p>
+      </div>
+      <div class="meter" id="meter">
+        <div class="label">Timeline states</div>
+        <div class="score"><span id="failed"></span><span id="total"></span></div>
+        <div id="segments" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section aria-labelledby="traceTitle">
+      <div class="live">
+        <h2 id="traceTitle">Timeline trace</h2>
+        <div class="switches" role="group" aria-label="Current timeline state">
+          <label class="control"><input type="checkbox" id="marker" role="switch" checked><span class="track"></span>Marker</label>
+          <label class="control"><input type="checkbox" id="selection" role="switch" checked><span class="track"></span>Selection</label>
+        </div>
+      </div>
+      <div class="trace">
+        <table aria-labelledby="traceTitle">
+          <thead><tr class="label"><th scope="col">Keys</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Result</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="limit"><span class="label">Library focus</span><span id="library"></span></div>
+      <p class="sr" aria-live="polite" aria-atomic="true" id="announcement"></p>
+    </section>
+  </div>
+</main>
+<footer>
+  <p>Synthetic editor. State stays fixed during a command. The first full match fires immediately. No timeout.</p>
+  <nav aria-label="Project files"><a href="README.md">Readme</a><a href="proof/pin.json">Pack pin</a></nav>
+</footer>
+<script src="engine.js"></script>
+<script src="deck.js"></script>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const names = {
+    'toggle-grid':'Toggle grid', 'go-marker':'Go to marker', 'go-selection':'Go to selection',
+    group:'Group', 'library-start':'Library start', 'play-pause':'Play / pause',
+    unbound:'Unbound', ambiguous:'Ambiguous'
+  };
+  const node = (tag, text, style) => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (style) el.className = style;
+    return el;
+  };
+  const spoken = keys => keys.replaceAll(' ', ', then ').replaceAll('+', ' plus ');
+  function paintKeys(keys, step = 0) {
+    const group = node('span', '', 'keys');
+    group.setAttribute('aria-hidden','true');
+    keys.split(' ').forEach((stroke, i) => {
+      if (i) group.append(node('span','→','sep'));
+      stroke.split('+').forEach((key, j) => {
+        if (j) group.append(node('span','+','sep'));
+        const style = step && i >= step ? 'skipped' : step === i + 1 ? 'hit' : '';
+        group.append(node('kbd',key,style));
+      });
+    });
+    return group;
+  }
+  function traceRow(row) {
+    const tr = node('tr');
+    const th = node('th');
+    th.scope = 'row';
+    const strokes = row.keys.split(' ');
+    const clipped = row.step > 0 && row.step < strokes.length;
+    let note = 'Unchanged';
+    if (row.after === 'ambiguous') {
+      tr.className = 'changed';
+      note = 'Two bindings';
+    } else if (row.before !== row.after) {
+      tr.className = row.before === 'unbound' ? 'added' : 'changed';
+      note = clipped ? 'Stops at ' + strokes[row.step-1] : row.before === 'unbound' ? 'New binding' : 'Changed';
+    }
+    th.append(node('span', spoken(row.keys), 'sr'), paintKeys(row.keys, clipped ? row.step : 0));
+    tr.append(th, node('td',names[row.before]), node('td',names[row.after],'after'), node('td',note,'note'));
+    return tr;
+  }
+  function render(result) {
+    const timeline = result.contexts.filter(c => c.state.focus === 'timeline');
+    const active = focus => result.contexts.find(({state:s}) =>
+      s.focus === focus && s.marker === byId('marker').checked && s.selection === byId('selection').checked);
+    const current = active('timeline');
+    byId('meter').classList.toggle('safe', result.safe);
+    byId('failed').textContent = result.failed;
+    byId('total').textContent = 'of ' + result.total + (result.failed === 1 ? ' fails' : ' fail');
+    byId('segments').replaceChildren(...timeline.map(c => node('span', '', c.ok ? 'pass' : '')));
+    byId('rows').replaceChildren(...current.rows.map(traceRow));
+    const lib = active('library').rows.find(row => row.keys === 'G');
+    byId('library').replaceChildren(node('kbd',lib.keys), node('span',names[lib.before] + ' → ' + names[lib.after]));
+    byId('announcement').textContent = spoken(result.keys) + '. ' + result.failed + ' of ' +
+      result.total + ' timeline states fail. Current state ' + (current.ok ? 'passes.' : 'fails.') +
+      ' ' + current.rows.filter(r => r.before !== r.after).map(r =>
+        spoken(r.keys) + ' changes from ' + names[r.before] + ' to ' + names[r.after] + '.').join(' ');
+  }
+  try {
+    const audit = globalThis.Stroke.audit(globalThis.Deck);
+    byId('source').textContent = 'Offline · ' + audit.count + ' contexts';
+    if (audit.recommended) byId('tip').textContent = 'Try ' + audit.recommended.replaceAll(' ', ' → ') + ' to keep both shortcuts.';
+    for (const result of audit.results) {
+      const label = node('label','','choice');
+      const radio = node('input');
+      radio.type = 'radio';
+      radio.name = 'candidate';
+      radio.value = result.keys;
+      radio.checked = result.keys === 'G';
+      radio.setAttribute('aria-label', spoken(result.keys));
+      const cap = paintKeys(result.keys);
+      cap.className = 'binding';
+      label.append(radio, cap);
+      byId('choices').append(label);
+    }
+    const update = () => render(audit.results.find(r => r.keys === document.querySelector('input[name="candidate"]:checked').value));
+    byId('app').addEventListener('change',update);
+    update();
+    byId('app').hidden = false;
+  } catch (error) {
+    byId('error').hidden = false;
+    console.error(error);
+  }
+})();
+</script>
+</body>
+</html>
