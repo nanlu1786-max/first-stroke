@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>First Stroke · Shortcut lab</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#182326; --soft:#556264; --line:#d5d6ce; --orange:#ff9160; --mint:#87e4bc;
+  --green:#136853; --rust:#a4310d; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font:16px/1.45 system-ui,sans-serif; background:#f8f7f1; color:var(--ink)
+}
+* { box-sizing:border-box; min-width:0 }
+[hidden] { display:none!important }
+body { width:min(1100px,92%); margin:0 auto 44px; overflow-wrap:anywhere }
+h1,h2,h3,p { margin:0 }
+header,.line,.brand,.intro,nav,.keys,.sequence,.pager,.actions,.tabs {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px
+}
+header,.intro,.line { justify-content:space-between }
+header { padding:19px 0; border-bottom:1px solid var(--line) }
+.brand { font-size:18px; font-weight:790; letter-spacing:-.045em }
+a { color:var(--green); text-underline-offset:4px; font-weight:600; font-size:14px }
+.intro { padding:27px 0 24px }
+h1 { font:740 clamp(44px,6vw,74px)/1.06 system-ui,sans-serif; letter-spacing:-.07em }
+.intro p { max-width:32ch; font-size:clamp(18px,2vw,22px); font-weight:510; letter-spacing:-.03em; line-height:1.3 }
+h2 { font-size:24px; line-height:1.2; letter-spacing:-.045em }
+h3 { font-size:18px; letter-spacing:-.03em }
+nav { gap:7px; margin-bottom:14px }
+.label { font:600 12px/1.4 var(--mono); letter-spacing:.07em; text-transform:uppercase }
+.note,footer,summary { font-size:14px; color:var(--soft) }
+nav .label { margin-right:6px; color:var(--soft) }
+button,input,select,textarea { font:inherit; color:inherit; border:1px solid #bbc2bd; border-radius:8px; background:white }
+button,summary { cursor:pointer; font-size:14px; font-weight:640 }
+button { padding:8px 13px; min-height:39px }
+button:hover,summary:hover { border-color:var(--green); color:var(--green) }
+button:disabled { opacity:.48; cursor:default }
+button[aria-pressed=true],.primary { background:var(--ink); color:#fffef9; border-color:var(--ink) }
+.primary:hover { background:var(--green); color:white }
+:focus-visible { outline:3px solid #00977c; outline-offset:3px }
+.console {
+  display:grid; grid-template-columns:1fr 1fr; color:#f7f7ed;
+  border-radius:18px; background:linear-gradient(155deg,#263136,#141d21);
+  border:1px solid #11191c; box-shadow:inset 0 2px 0 #ffffff14,0 4px 0 #10171a,0 12px 18px -13px #17202099
+}
+.output { padding:20px 28px 22px }
+.output+.output { border-left:1px solid #ffffff30 }
+.output .label { color:#c2cdcb }
+.output .note { color:#d5dfde; margin-top:8px }
+.output .keys { min-height:48px; margin:10px 0 0; font-weight:650; font-size:19px }
+.keys,.sequence { gap:6px; max-width:100% }
+kbd {
+  display:inline-grid; place-items:center; min-width:26px; padding:4px 7px; margin:0 0 3px;
+  font:600 14px/1.2 var(--mono); background:#fffef9; color:var(--ink);
+  border-radius:6px; border:1px solid #c7cac3; box-shadow:0 2px 0 #c7cac3; max-width:100%
+}
+.output kbd { font-size:18px; border:none; padding:8px 10px; min-width:38px; box-shadow:0 4px 0 #aab6b5 }
+.output:last-child kbd { background:var(--mint); box-shadow:0 4px 0 #46947d }
+.output.changed kbd { background:var(--orange); box-shadow:0 4px 0 #bf5a2c }
+.sep { font:16px var(--mono); opacity:.8 }
+.workspace { display:grid; grid-template-columns: .85fr 1.4fr; gap:29px; align-items:start; margin:33px 0 22px }
+.editor,.trace,.export { padding:19px; border-radius:14px; background:#fffefb; border:1px solid var(--line) }
+label { display:block; font-size:14px; font-weight:650; margin:15px 0 6px }
+input,select,textarea { font:15px/1.45 var(--mono); display:block; width:100%; padding:9px 10px; background:#fcfcf8 }
+select { text-overflow:ellipsis }
+textarea { resize:vertical; min-height:85px }
+#source,#fixed { font-size:13px; min-height:260px }
+summary { padding:12px 0; color:var(--green); text-decoration:underline; text-underline-offset:3px }
+details[open] { padding-bottom:10px }
+#reset { font-size:13px; padding:5px 10px; min-height:34px }
+#context,#tip,.editor .note,.trace .note,.export .note { margin-top:6px }
+#context,#condition,code,.state { font:14px/1.5 var(--mono); white-space:pre-wrap }
+#condition { color:var(--soft); margin-top:8px }
+#tip { min-height:1.5em }
+.tabs { gap:4px; padding:3px; border-radius:10px; background:#e9eae3 }
+.tabs button { background:transparent; border-color:transparent; padding:5px 10px; min-height:32px }
+.tabs button[aria-pressed=true] { background:white; color:var(--ink); border-color:#cdd2c9; box-shadow:0 1px 2px #19232418 }
+#options { display:grid; gap:7px; margin:12px 0 }
+.option {
+  display:grid; grid-template-columns:1fr auto; align-items:center; text-align:left; gap:6px 10px;
+  background:#fffefb; padding:11px 13px; border:1px solid var(--line); border-radius:10px
+}
+.option[aria-pressed=true] { color:var(--ink); background:#eef1ea; border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink) }
+.option small { grid-column:1/-1; color:var(--soft); font:13px/1.5 var(--mono) }
+.pass,.fail { font-size:13px; font-weight:680 }
+.pass { color:var(--green) }
+.fail { color:var(--rust) }
+.trace { margin-top:16px }
+.trace .state { color:#394647; margin:10px 0; background:#f1f2eb; padding:9px 12px; border-radius:6px }
+.pager { gap:6px; color:var(--soft); font:13px var(--mono) }
+.pager button { min-height:34px; padding:4px 10px; font-size:17px }
+.probe { border-top:1px solid var(--line); padding:12px 0 4px; margin-top:9px }
+.probe .keys { margin-top:6px }
+.probe .stop kbd { background:#ffdbca; border-color:#df9879; box-shadow:0 2px 0 #dc987d }
+.probe .late kbd { color:#687274; background:#efefeb; text-decoration:line-through }
+.probe .delta { font-size:15px; margin:5px 0 }
+.export { margin-top:15px; background:#ecf7ef; border-color:#bddacb }
+.actions { margin-top:12px }
+#copyState { color:var(--green); font-size:14px }
+.error { padding:14px; color:var(--rust); background:#fff0e7; border-radius:10px; margin:12px 0 }
+footer { display:grid; grid-template-columns:1fr 1fr; gap:25px; margin:24px 0 0; padding:18px 0; border-top:1px solid var(--line) }
+footer strong { color:var(--ink); display:block; margin-bottom:5px }
+@media(max-width:860px) {
+ .workspace { grid-template-columns:1fr 1.4fr; gap:16px }
+ .output { padding:18px }
+ .editor,.trace,.export { padding:15px }
+ .option { grid-template-columns:1fr }
+ .intro p { max-width:26ch }
+}
+@media(max-width:720px) {
+ .workspace,footer { grid-template-columns:1fr }
+ .intro { gap:12px; padding:21px 0 }
+ .intro p { max-width:none }
+ .workspace { margin-top:22px; gap:20px }
+ nav .label { display:none }
+ nav button { padding:8px 10px }
+ .output { padding:15px }
+ .output kbd { font-size:15px; padding:6px 8px; min-width:30px }
+ .option { grid-template-columns:1fr auto }
+ .output .keys { margin-top:4px; min-height:41px }
+ input,select,textarea { font-size:16px }
+}
+@media(max-width:550px) {
+ .console,.option { grid-template-columns:1fr }
+ .output+.output { border-left:0; border-top:1px solid #ffffff30 }
+ .output .note { margin-top:4px }
+ header { padding:13px 0 }
+ nav button { font-size:13px; padding:6px 8px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+      <rect width="30" height="30" rx="7" fill="#182326"/>
+      <path d="M7 11v8m5-13v18m6-15v12m5-9v6" stroke="#ff9160" stroke-width="3"/>
+    </svg>
+    Cue Room
+  </div>
+  <a href="index.html">← First Stroke</a>
+</header>
+<main>
+  <div class="intro">
+    <h1>Shortcut lab</h1>
+    <p>Can two shortcuts look different and still use the same keys?</p>
+  </div>
+  <noscript>Enable JavaScript to run the offline audit.</noscript>
+  <p id="startup" role="alert" hidden>Keep engine.js, deck.js and notation.js beside this page and open it in a modern browser.</p>
+  <div id="app" hidden>
+    <nav aria-label="Load an example">
+      <span class="label">Examples</span>
+      <button type="button" data-example="0">Modifier order</button>
+      <button type="button" data-example="1">Slash aliases</button>
+      <button type="button" data-example="2">Timeline chords</button>
+    </nav>
+    <section class="console" aria-label="First passing candidate in each model" aria-live="polite" aria-atomic="true">
+      <div class="output" id="rawPanel">
+        <div class="label">As typed · literal match</div>
+        <div class="keys" id="raw"></div>
+        <p class="note" id="rawInfo"></p>
+      </div>
+      <div class="output">
+        <div class="label">Normalized · first safe choice</div>
+        <div class="keys" id="normal"></div>
+        <p class="note" id="normalInfo"></p>
+      </div>
+    </section>
+    <div class="workspace">
+      <section class="editor" aria-labelledby="editorHeading">
+        <div class="line">
+          <h2 id="editorHeading">Keymap</h2>
+          <button type="button" id="reset">Reset example</button>
+        </div>
+        <p id="context"></p>
+        <p id="condition"></p>
+        <fieldset id="quick" style="padding:0;margin:0;border:0">
+          <label for="binding">Existing command</label>
+          <select id="binding"></select>
+          <label for="old">Existing shortcut</label>
+          <input id="old" maxlength="160" autocapitalize="off" autocomplete="off" spellcheck="false">
+          <p class="note" id="tip"></p>
+          <label for="proposed">Candidates in preference order</label>
+          <textarea id="proposed" rows="3" maxlength="16000" spellcheck="false" autocapitalize="off"></textarea>
+        </fieldset>
+        <p class="note">One candidate per line. Use + to hold keys together and a space for the next stroke.</p>
+        <details id="jsonPanel">
+          <summary>Edit full JSON</summary>
+          <p class="note">Replace the example to test your own commands, conditions and domains. Both editors stay in sync.</p>
+          <label for="source">Audit input</label>
+          <textarea id="source" maxlength="32000" rows="16" spellcheck="false" autocapitalize="off"></textarea>
+        </details>
+        <details>
+          <summary>Notation &amp; limits</summary>
+          <p class="note">The optional adapter orders Ctrl (or Control), Alt, Shift and Meta, ignores case and treats / as Slash. Use A–Z, 0–9, F1–F12, Slash, Space, Enter, Tab or Escape as the main key.</p>
+          <p class="note">Each shortcut takes 1–6 strokes. Identical normalized choices merge. The model accepts up to 256 existing bindings, 64 distinct candidates and 4,096 contexts, with a combined work limit.</p>
+        </details>
+        <button type="button" id="check" class="primary">Check all contexts</button>
+      </section>
+      <section aria-labelledby="reportHeading" id="report">
+        <div class="line">
+          <h2 id="reportHeading">Candidate checks</h2>
+          <div class="tabs" role="group" aria-label="Inspect audit results">
+            <button id="literal" type="button">As typed</button>
+            <button id="normalized" type="button">Normalized</button>
+          </div>
+        </div>
+        <p class="error" id="err" role="alert" hidden></p>
+        <p class="note" id="summary"></p>
+        <div id="options" role="group" aria-label="Choose a candidate to inspect"></div>
+        <section class="trace" id="trace" aria-label="Dispatch details" hidden>
+          <div class="line">
+            <h3 id="traceTitle">Conflict trace</h3>
+            <div class="pager">
+              <button type="button" id="prev" aria-label="Previous context">←</button>
+              <span id="position"></span>
+              <button type="button" id="next" aria-label="Next context">→</button>
+            </div>
+          </div>
+          <div id="traceBody" aria-live="polite"></div>
+        </section>
+        <section id="export" class="export" hidden>
+          <h3>Use the normalized choice</h3>
+          <p class="note" id="fixedInfo"></p>
+          <div class="actions">
+            <button type="button" class="primary" id="copy">Copy corrected JSON</button>
+            <span role="status" id="copyState"></span>
+          </div>
+          <details id="preview">
+            <summary>Preview corrected JSON</summary>
+            <label for="fixed">Ready to recheck</label>
+            <textarea id="fixed" readonly spellcheck="false"></textarea>
+          </details>
+        </section>
+      </section>
+    </div>
+    <footer>
+      <p><strong>How dispatch works</strong>The first complete match fires immediately. Focus and conditions stay fixed during a sequence. Results cover declared contexts only. OS shortcuts, input methods, timeouts and editor-specific priorities are outside this model.</p>
+      <p><strong>Runs on this device</strong>Your edits stay in this tab. Nothing is uploaded or saved by the lab. The original replay receipts cover only the built-in synthetic timeline scenario. Custom audits and normalization run locally.</p>
+    </footer>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="deck.js"></script>
+<script src="notation.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  if (!globalThis.Stroke || !globalThis.Notation || !globalThis.Deck || !globalThis.structuredClone) {
+    $('startup').hidden = false;
+    return;
+  }
+  const node = (tag, text, cls) => {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+  const sample = (keys, candidates) => ({
+    model:'first-complete-v1', domains:{focus:['timeline','library']},
+    bindings:[{keys,command:'group',when:{focus:'timeline'}}],
+    request:{command:'toggle-grid',when:{focus:'timeline'},candidates}
+  });
+  const presets = [
+    sample('Shift+Ctrl+G', ['Ctrl+Shift+G','Ctrl+G G']),
+    sample('Control+Slash T', ['Ctrl+/','Ctrl+Slash G']),
+    {...Deck, bindings:[Deck.bindings[1], Deck.bindings[0], ...Deck.bindings.slice(2)]}
+  ];
+  const examples = Array.from(document.querySelectorAll('[data-example]'));
+  let example = 0, data, binding = 0, mode = 'normalized', reports, candidate = 0, contexts = [], page = 0;
+  let timer, version = 0;
+  const describe = obj => Object.entries(obj).map(([k,v]) => k+'='+JSON.stringify(v)).join(' · ') || 'all contexts';
+  const describeError = error => {
+    const msg = String(error.message || error);
+    if (msg.includes('baseline already')) return 'Fix the existing keymap first. '+msg.slice(msg.indexOf('baseline already'));
+    if (/invalid stroke/.test(msg)) return 'Use 1–6 valid strokes per shortcut, up to 160 characters.';
+    if (/bounded list/.test(msg)) return 'Check list lengths and remove duplicate entries or empty lists.';
+    if (msg.includes('expected a new command')) return 'Give the requested command a name distinct from every existing command.';
+    return msg;
+  };
+
+  // A space advances time. Plus signs group keys within the same stroke.
+  function keycaps(parent, text, stop = 0) {
+    const strokes = text.split(' ');
+    strokes.forEach((stroke,i) => {
+      if (i) parent.append(node('span','→','sep'));
+      const group = node('span',undefined,'sequence'+(stop && i+1===stop ? ' stop' : stop && i+1>stop ? ' late' : ''));
+      const parts = stroke.split('+');
+      (parts.includes('') ? [stroke] : parts).forEach((key,j) => {
+        if (j) group.append(node('span','+','sep'));
+        group.append(node('kbd',key));
+      });
+      parent.append(group);
+    });
+  }
+  function updateExisting() {
+    const b = data.bindings[binding];
+    if ($('old').value !== b.keys) $('old').value = b.keys;
+    let tip = 'Active in '+describe(b.when)+'.';
+    try {
+      const canonical = Notation.normalize(b.keys);
+      if (b.keys !== canonical) tip = 'Normalizes to '+canonical+' · '+describe(b.when);
+    } catch { /* The audit explains malformed strokes. */ }
+    $('tip').textContent = tip;
+  }
+  function readEditor() {
+    const d = JSON.parse($('source').value);
+    if (!Array.isArray(d?.bindings) || !d.bindings.length || d.bindings.length>256 ||
+        !d.bindings.every(b => typeof b?.keys==='string' && typeof b.command==='string' && b.when && typeof b.when==='object') ||
+        !Array.isArray(d?.request?.candidates) || !d.request.candidates.every(k => typeof k==='string') ||
+        typeof d.request.command!=='string' || !d.request.when || typeof d.request.when!=='object') {
+      throw Error('Check bindings and request. Include command names, when conditions, existing keys and a list of candidate strings.');
+    }
+    data = d;
+    binding = Math.min(binding, d.bindings.length-1);
+    $('binding').replaceChildren(...d.bindings.map((b,i) => {
+      const o = node('option',(i+1)+' · '+b.command);
+      o.value = String(i);
+      return o;
+    }));
+    $('binding').value = String(binding);
+    $('context').textContent = 'Assign '+data.request.command;
+    $('condition').textContent = describe(data.request.when);
+    $('proposed').value = data.request.candidates.join('\n');
+    updateExisting();
+    $('quick').disabled = false;
+  }
+  function compare() {
+    reports = {};
+    try { reports.literal = {result:Stroke.audit(data)}; }
+    catch (e) { reports.literal = {error:describeError(e)}; }
+    try { reports.normalized = Notation.run(data); }
+    catch (e) { reports.normalized = {error:describeError(e)}; }
+    const raw = reports.literal.result, normal = reports.normalized.result;
+    let warning = '';
+    if (raw?.recommended && normal) {
+      const first = reports.normalized.supplied.find(s => s.raw===raw.recommended);
+      if (normal.results.some(r => r.keys===first?.keys && !r.safe)) warning = 'This choice conflicts after normalization.';
+    }
+    $('rawPanel').classList.toggle('changed', !!warning);
+    for (const [id, result, report] of [['raw', raw, reports.literal],['normal', normal, reports.normalized]]) {
+      $(id).replaceChildren();
+      if (result?.recommended) keycaps($(id),result.recommended);
+      else $(id).textContent = result ? 'No safe choice' : 'Cannot run';
+      let note = id==='raw' ? warning || 'Each stroke is compared exactly as entered.' :
+        'Preserves existing commands across '+result?.count+' declared contexts.';
+      if (!result) note = id==='raw' && report.error.startsWith('Use 1–6') ?
+        'Literal input rejected. The original engine expects named tokens such as Slash.' : report.error;
+      else if (!result.recommended) note = 'Every candidate fails in at least one target context.';
+      $(id+'Info').textContent = note;
+    }
+    showReport();
+  }
+  function showReport() {
+    for (const id of ['literal','normalized']) $(id).setAttribute('aria-pressed',String(id===mode));
+    $('options').replaceChildren();
+    $('trace').hidden = $('export').hidden = true;
+    $('err').hidden = true;
+    $('summary').textContent = '';
+    $('copyState').textContent = '';
+    $('fixed').value = '';
+    const {result, error, supplied, deck} = reports[mode];
+    if (error) {
+      $('err').textContent = error;
+      $('err').hidden = false;
+      return;
+    }
+    const target = result.results[0].total;
+    $('summary').textContent = target+' of '+result.count+' contexts in scope. Select a candidate to see its trace.';
+    result.results.forEach((r,i) => {
+      const button = node('button',undefined,'option');
+      button.type = 'button';
+      button.setAttribute('aria-label',r.keys+', '+(r.safe ? 'safe' : r.failed+' of '+r.total+' target contexts affected'));
+      const keys = node('span',undefined,'keys');
+      keycaps(keys,r.keys);
+      button.append(keys,node('span',r.safe ? 'Pass · '+r.total+'/'+r.total : 'Conflict · '+r.failed+'/'+r.total, r.safe ? 'pass':'fail'));
+      if (supplied) {
+        const originals = supplied.filter(s => s.keys===r.keys).map(s => s.raw);
+        if (originals.length>1 || originals[0]!==r.keys) button.append(node('small','Entered as '+originals.join(' / ')));
+      }
+      button.onclick = () => inspect(i);
+      $('options').append(button);
+    });
+    inspect(0);
+    if (deck && result.recommended) {
+      const fixed = structuredClone(deck);
+      fixed.request.candidates = [result.recommended];
+      $('fixedInfo').textContent = 'Keep '+result.recommended+' as the only candidate for '+fixed.request.command+
+        '. Existing key names are normalized. This creates a new audit input and leaves your original JSON untouched.';
+      const pretty = JSON.stringify(fixed,null,2);
+      $('fixed').value = pretty.length <= 32000 ? pretty : JSON.stringify(fixed);
+      $('export').hidden = false;
+    }
+  }
+  function inspect(i) {
+    candidate = i;
+    Array.from($('options').children).forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
+    const r = reports[mode].result.results[i];
+    contexts = r.contexts.filter(c => r.safe ? c.target : !c.ok);
+    page = 0;
+    showContext();
+  }
+  function showContext() {
+    const ctx = contexts[page], r = reports[mode].result.results[candidate];
+    const panel = $('traceBody');
+    panel.replaceChildren();
+    $('trace').hidden = false;
+    $('traceTitle').textContent = r.safe ? 'Passing contexts' : 'Affected contexts';
+    $('position').textContent = (page+1)+' / '+contexts.length;
+    $('prev').disabled = page===0;
+    $('next').disabled = page===contexts.length-1;
+    panel.append(node('p',describe(ctx.state),'state'));
+    const rows = ctx.rows.filter(row => r.safe ? row.keys===r.keys : !row.ok);
+    for (const row of rows) {
+      const probe = node('div',undefined,'probe');
+      const strokes = row.keys.split(' ');
+      const keys = node('div',undefined,'keys');
+      keycaps(keys,row.keys,row.ok ? 0 : row.step);
+      const before = row.before==='unbound' ? 'Unassigned' : row.before;
+      const after = row.after==='ambiguous' ? 'Ambiguous' : row.after;
+      const label = row.keys===r.keys ? 'Candidate' : 'Existing shortcut';
+      probe.append(node('p',label+' · step '+row.step+' of '+strokes.length,row.ok ? 'pass':'fail'),keys);
+      const delta = node('p',undefined,'delta');
+      delta.append(node('code',before),node('span',' → '),node('code',after));
+      probe.append(delta);
+      let reason;
+      if (row.ok) reason = 'The new command fires on the final stroke. All existing shortcuts still work.';
+      else if (row.after==='ambiguous') reason = 'Both '+row.before+' and '+data.request.command+' claim this exact shortcut.';
+      else reason = row.after+' fires on '+strokes.slice(0,row.step).join(' ')+'. The remaining strokes never reach the intended command.';
+      probe.append(node('p',reason,'note'));
+      panel.append(probe);
+    }
+  }
+  function clear() {
+    clearTimeout(timer);
+    version++;
+    reports = undefined;
+    $('trace').hidden = $('export').hidden = $('err').hidden = true;
+    $('options').replaceChildren();
+    $('summary').textContent = '';
+    $('rawPanel').classList.remove('changed');
+    for (const id of ['raw','normal']) {
+      $(id).textContent = 'Checking…';
+      $(id+'Info').textContent = '';
+    }
+    $('fixed').value = '';
+  }
+  function run(fromSource) {
+    clear();
+    try {
+      if (fromSource) readEditor();
+      compare();
+    } catch (e) {
+      $('quick').disabled = true;
+      $('context').textContent = $('condition').textContent = $('tip').textContent = '';
+      $('raw').textContent = $('normal').textContent = 'Check input';
+      $('err').textContent = e instanceof SyntaxError ? 'Invalid JSON. '+e.message : describeError(e);
+      $('err').hidden = false;
+    }
+  }
+  function edit(field) {
+    clear();
+    examples.forEach(b => b.setAttribute('aria-pressed','false'));
+    const fromSource = field==='source';
+    if (fromSource) {
+      $('quick').disabled = true;
+    } else {
+      if (field==='old') data.bindings[binding].keys = $('old').value;
+      else data.request.candidates = $('proposed').value.split(/\r?\n/).filter(line => line.trim());
+      $('source').value = JSON.stringify(data,null,2);
+      updateExisting();
+    }
+    timer = setTimeout(() => run(fromSource),180);
+  }
+  function load(i) {
+    example = i;
+    binding = 0;
+    mode = 'normalized';
+    examples.forEach((b,j) => b.setAttribute('aria-pressed',String(i===j)));
+    $('source').value = JSON.stringify(presets[i],null,2);
+    run(true);
+  }
+  $('copy').onclick = async () => {
+    const v = version;
+    try {
+      await navigator.clipboard.writeText($('fixed').value);
+      if (v===version) $('copyState').textContent = 'Copied';
+    } catch {
+      if (v!==version || $('export').hidden) return;
+      $('preview').open = true;
+      $('fixed').focus();
+      $('fixed').select();
+      $('copyState').textContent = 'Text selected. Use your device’s Copy command.';
+    }
+  };
+  $('binding').onchange = () => { binding = Number($('binding').value); updateExisting(); };
+  for (const field of ['old','proposed','source']) $(field).oninput = () => edit(field);
+  $('check').onclick = () => {
+    run(true);
+    if (window.matchMedia('(max-width:720px)').matches) $('report').scrollIntoView({block:'start'});
+  };
+  $('reset').onclick = () => load(example);
+  examples.forEach((b,i) => { b.onclick = () => load(i); });
+  for (const id of ['literal','normalized']) $(id).onclick = () => {
+    mode = id;
+    if (reports) showReport();
+    else run(true);
+  };
+  $('prev').onclick = () => { if (page>0) { page--; showContext(); } };
+  $('next').onclick = () => { if (page+1<contexts.length) { page++; showContext(); } };
+  load(0);
+  $('app').hidden = false;
+})();
+</script>
+</body>
+</html>

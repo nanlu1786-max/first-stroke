@@ -15,11 +15,16 @@ The synthetic Cue Room editor has twelve contexts. Four belong to the timeline. 
 
 ## Use it on a different keymap
 
+Open **[lab.html](lab.html)** locally. In the first example the existing command uses `Shift+Ctrl+G`. The literal model accepts `Ctrl+Shift+G`. The optional notation profile sees both as the same stroke and shows the conflict in the timeline. Try **Ctrl+G G** instead. Edit one binding or paste a complete JSON map, then inspect the failing state and stroke. You can copy a passing map for another audit. The lab never writes to an editor or uploads data.
+
+The opt-in profile treats Ctrl and Control as aliases, orders Ctrl, Alt, Shift and Meta, folds ASCII case and treats / as Slash. Main keys are A–Z, 0–9, F1–F12, Slash, Space, Enter, Tab and Escape. Spaces separate strokes. Unsupported keys and repeated modifiers produce an error. Equivalent proposals keep their first position. No editor configuration format or OS behavior is inferred. The original four cards and their Knolo receipts cover Cue Room only. Custom maps and the optional notation profile run separately.
+
 Use Node 22+ with no dependencies for these commands.
 
 ```sh
-node --test test.mjs
+node --test test.mjs notation.test.mjs
 node audit.mjs
+node audit.mjs --normalize
 node audit.mjs examples/blocked.json
 ```
 
@@ -30,6 +35,8 @@ Supply a local JSON file like [blocked.json](examples/blocked.json). Each dimens
 The audit enumerates the declared Cartesian product, filters active bindings, builds a prefix tree and replays each old sequence plus the proposal. Every old binding must fire its original command on its final stroke. The new one must work in every requested state. A shadowed or ambiguous baseline stops the audit. The program bounds the job at 4,096 states, 256 existing bindings, 64 candidates, six strokes per binding and 250,000 state × option × (binding count + 1) checks.
 
 **Scope.** The state is fixed during each attempt. The first complete match fires immediately. Two simultaneous completions are ambiguous. Keys are case-sensitive opaque tokens separated by one space. A modifier combination like Shift+G counts as one token. The model omits timeouts, priority rules, OS reservations, keyboard layouts, and unbound typing outside the declared commands. Include only physically possible states or split the audit into separate maps. This result applies to the declared interpreter.
+
+To compare interpretations of your own file, run `node audit.mjs keymap.json` and `node audit.mjs --normalize keymap.json`. The default keeps the original literal semantics.
 
 ## Reproduce the Knolo evidence
 
